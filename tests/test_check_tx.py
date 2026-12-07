@@ -49,8 +49,6 @@ def test_check_solver(onchain_solver, offchain_solver, expected_result):
         (HexBytes("0x01"), True),
         # the winning solution was already settled in another transaction
         (HexBytes("0x02"), False),
-        # the data source does not record a transaction
-        (None, True),
     ],
 )
 def test_check_execution(recorded_tx_hash, expected_result):

@@ -63,10 +63,9 @@ def check_execution(
     """Check that the settlement is the transaction recorded for the winning solution.
 
     Matching solver, orders and amounts alone would accept the same solution settled
-    again, as partially fillable orders accept further fills. Passes if no transaction is
-    recorded (`offchain_data.tx_hash` is None).
+    again, as partially fillable orders accept further fills.
     """
-    if offchain_data.tx_hash is None or offchain_data.tx_hash == onchain_data.tx_hash:
+    if offchain_data.tx_hash == onchain_data.tx_hash:
         return True
     logger.error(
         f"Transaction hash {onchain_data.tx_hash!r}: "

@@ -5,7 +5,6 @@ Various definitions.
 from dataclasses import dataclass, field
 from fractions import Fraction
 import math
-from typing import Optional
 
 from hexbytes import HexBytes
 
@@ -126,9 +125,9 @@ class OffchainSettlementData:
         trades: List of trades proposed in the settlement
         order_hooks: Dict mapping order_uid to Hooks for that order.
             May contain entries for orders not in this settlement without causing issues.
-        tx_hash: Transaction hash recorded for the settlement of the winning solution,
-            None if the data source does not record it. When set, the settlement must be
-            this transaction, so the same solution settled again is rejected.
+        tx_hash: Transaction hash recorded for the settlement of the winning solution.
+            The settlement must be this transaction, so the same solution settled again
+            is rejected.
     """
 
     auction_id: int
@@ -136,4 +135,4 @@ class OffchainSettlementData:
     solver: HexBytes
     trades: list[OffchainTrade]
     order_hooks: dict[HexBytes, Hooks]
-    tx_hash: Optional[HexBytes] = None
+    tx_hash: HexBytes
