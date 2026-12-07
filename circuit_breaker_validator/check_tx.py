@@ -26,7 +26,7 @@ def inspect(
     """
     logger.info(f"Checking auction with id {onchain_data.auction_id}")
 
-    checks = [check_solver, check_orders, check_hooks]
+    checks = [check_solver, check_execution, check_orders, check_hooks]
     results = [check(onchain_data, offchain_data) for check in checks]
 
     result = all(results)
@@ -54,6 +54,26 @@ def check_solver(
         )
         return False
     return True
+
+
+def check_execution(
+    onchain_data: OnchainSettlementData,
+    offchain_data: OffchainSettlementData,
+) -> bool:
+    """Check that the settlement is the transaction recorded for the winning solution.
+
+    Matching solver, orders and amounts alone would accept the same solution settled
+    again, as partially fillable orders accept further fills. Passes if no transaction is
+    recorded (`offchain_data.tx_hash` is None).
+    """
+    if offchain_data.tx_hash is None or offchain_data.tx_hash == onchain_data.tx_hash:
+        return True
+    logger.error(
+        f"Transaction hash {onchain_data.tx_hash!r}: "
+        f"Winning solution of auction {onchain_data.auction_id} was settled in "
+        f"{offchain_data.tx_hash!r}"
+    )
+    return False
 
 
 def check_orders(
