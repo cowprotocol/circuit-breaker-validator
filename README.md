@@ -26,6 +26,7 @@ The Competition Monitoring library enforces three main validation rules for sett
   - `solver`: Winning solver address
   - `trades`: List of proposed trades
   - `order_hooks`: Dict mapping order_uid to expected hooks for that order
+  - `tx_hash`: Transaction recorded for the settlement of the winning solution
 
 - **`OnchainTrade`** - Executed trade data
 - **`OffchainTrade`** - Proposed trade data
@@ -40,6 +41,10 @@ Main validation orchestrator that runs all checks. Raises `InvalidSettlement` if
 
 - **`check_solver(onchain_data, offchain_data) -> bool`**
   - Validates solver address matches between on-chain and off-chain data
+
+- **`check_execution(onchain_data, offchain_data) -> bool`**
+  - Validates the settlement is the transaction recorded for the winning solution, so
+    the same solution cannot be settled again
 
 - **`check_orders(onchain_data, offchain_data) -> bool`**
   - Performs two ordered checks:
@@ -150,6 +155,7 @@ offchain_data = OffchainSettlementData(
         )
     ],
     order_hooks={},
+    tx_hash=HexBytes("0x..."),
 )
 
 # Validate settlement

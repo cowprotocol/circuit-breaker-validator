@@ -14,6 +14,7 @@ from circuit_breaker_validator.models import (
 )
 from circuit_breaker_validator.check_tx import (
     check_solver,
+    check_execution,
     check_orders,
     check_hooks,
 )
@@ -39,6 +40,26 @@ def test_check_solver(onchain_solver, offchain_solver, expected_result):
     offchain_data.solver = offchain_solver
 
     assert check_solver(onchain_data, offchain_data) == expected_result
+
+
+@pytest.mark.parametrize(
+    "recorded_tx_hash,expected_result",
+    [
+        # the settlement is the transaction recorded for the winning solution
+        (HexBytes("0x01"), True),
+        # the winning solution was already settled in another transaction
+        (HexBytes("0x02"), False),
+    ],
+)
+def test_check_execution(recorded_tx_hash, expected_result):
+    """Test that a settlement must be the recorded execution of its winning solution"""
+    onchain_data = Mock(spec=OnchainSettlementData)
+    offchain_data = Mock(spec=OffchainSettlementData)
+    onchain_data.tx_hash = HexBytes("0x01")
+    onchain_data.auction_id = 1
+    offchain_data.tx_hash = recorded_tx_hash
+
+    assert check_execution(onchain_data, offchain_data) == expected_result
 
 
 @pytest.mark.parametrize(
