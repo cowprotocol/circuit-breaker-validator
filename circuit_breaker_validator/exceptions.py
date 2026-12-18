@@ -22,7 +22,7 @@ class CriticalDataFetchingError(Exception):
     """
 
     def __init__(self, message: str, /, solver: HexBytes) -> None:
-        enhanced_message = f"{message} [solver={solver.hex()}]"
+        enhanced_message = f"{message} [solver={solver.to_0x_hex()}]"
         super().__init__(enhanced_message)
         self.solver: HexBytes = solver
 
@@ -41,7 +41,7 @@ class InvalidSettlement(Exception):
     """
 
     def __init__(self, message: str, /, solver: HexBytes) -> None:
-        enhanced_message = f"{message} [solver={solver.hex()}]"
+        enhanced_message = f"{message} [solver={solver.to_0x_hex()}]"
         super().__init__(enhanced_message)
         self.solver: HexBytes = solver
 
@@ -52,6 +52,6 @@ class WhitelistedSolver(Exception):
     """
 
     def __init__(self, message: str, /, solver: HexBytes) -> None:
-        enhanced_message = f"{message} [solver={solver.hex()}]"
+        enhanced_message = f"{message} [solver={solver.to_0x_hex()}]"
         super().__init__(enhanced_message)
         self.solver: HexBytes = solver

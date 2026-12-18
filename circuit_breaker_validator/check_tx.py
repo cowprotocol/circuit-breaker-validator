@@ -4,6 +4,8 @@ Class to run tests on a transaction.
 
 # pylint: disable=logging-fstring-interpolation
 
+from typing import Any
+
 from hexbytes import HexBytes
 
 from circuit_breaker_validator.exceptions import InvalidSettlement
@@ -32,13 +34,14 @@ def inspect(
     result = all(results)
     if result:
         logger.info(
-            f"Tx hash {onchain_data.tx_hash!r} of auction "
+            f"Tx hash {onchain_data.tx_hash.to_0x_hex()} of auction "
             f"{onchain_data.auction_id} passed all checks."
         )
     else:
         raise InvalidSettlement(
             "Invalid settlement: "
-            f"id {onchain_data.auction_id}\t solver {onchain_data.solver!r} test results {results}",
+            f"id {onchain_data.auction_id}, solver {onchain_data.solver.to_0x_hex()}, "
+            f"test results {results}",
             solver=onchain_data.solver,
         )
 
@@ -50,10 +53,10 @@ def check_solver(
     """Check that the settlement was submitted by the winning solver"""
     if onchain_data.solver != offchain_data.solver:
         logger.error(
-            f"Transaction hash {onchain_data.tx_hash!r}: "
+            f"Transaction hash {onchain_data.tx_hash.to_0x_hex()}: "
             "Settlement not executed by winning solver. "
-            f"Solver on-chain: {onchain_data.solver!r}\t"
-            f"Solver off-chain: {offchain_data.solver!r}"
+            f"Solver on-chain: {onchain_data.solver.to_0x_hex()}\t"
+            f"Solver off-chain: {offchain_data.solver.to_0x_hex()}"
         )
         return False
     return True
@@ -71,11 +74,16 @@ def check_execution(
     if offchain_data.tx_hash == onchain_data.tx_hash:
         return True
     logger.error(
-        f"Transaction hash {onchain_data.tx_hash!r}: "
+        f"Transaction hash {onchain_data.tx_hash.to_0x_hex()}: "
         f"Winning solution of auction {onchain_data.auction_id} was settled in "
-        f"{offchain_data.tx_hash!r}"
+        f"{offchain_data.tx_hash.to_0x_hex()}"
     )
     return False
+
+
+def _format_uids(trades_dict: dict[HexBytes, Any]) -> str:
+    """Format order uids as a list of 0x-prefixed hex strings for logging"""
+    return "[" + ", ".join(uid.to_0x_hex() for uid in trades_dict) + "]"
 
 
 def check_orders(
@@ -99,16 +107,16 @@ def check_orders(
     #    proposed for execution in the offchain bid
     if onchain_trades_dict.keys() != offchain_trades_dict.keys():
         logger.error(
-            f"Transaction hash {onchain_data.tx_hash!r}: "
-            f"Trades mismatch. On-chain trades: {onchain_trades_dict.keys()}, "
-            f"Off-chain: {offchain_trades_dict.keys()}"
+            f"Transaction hash {onchain_data.tx_hash.to_0x_hex()}: "
+            f"Trades mismatch. On-chain trades: {_format_uids(onchain_trades_dict)}, "
+            f"Off-chain: {_format_uids(offchain_trades_dict)}"
         )
         return False
     # b. we then check if the onchain execution includes double execution of a
     #    partially fillable order. Note this is prohibited in the offchain bidding
     if len(onchain_trades_dict) != len(onchain_data.trades):
         logger.error(
-            f"Transaction hash {onchain_data.tx_hash!r}: "
+            f"Transaction hash {onchain_data.tx_hash.to_0x_hex()}: "
             f"Trades count mismatch. On-chain: {len(onchain_data.trades)}, "
             f"Off-chain: {len(onchain_trades_dict)}"
         )
@@ -122,12 +130,15 @@ def check_orders(
             or onchain_trade.buy_amount != offchain_trade.buy_amount
         ):
             logger.error(
-                f"Transaction hash {onchain_data.tx_hash!r}: "
+                f"Transaction hash {onchain_data.tx_hash.to_0x_hex()}: "
                 "Executed trades do not match revealed trades."
             )
             logger.error(
-                f"On-chain trade:  {onchain_trade}\t"
-                f"Off-chain trade: {offchain_trade}"
+                f"Order {order_uid.to_0x_hex()}: "
+                f"on-chain sell {onchain_trade.sell_amount}, "
+                f"buy {onchain_trade.buy_amount}; "
+                f"off-chain sell {offchain_trade.sell_amount}, "
+                f"buy {offchain_trade.buy_amount}"
             )
             return False
 
@@ -184,9 +195,10 @@ def _check_order_hooks(
         for pre_hook in hooks.pre_hooks:
             if not _check_hook_execution(pre_hook, hook_candidates.pre_hooks):
                 logger.error(
-                    f"Transaction hash {tx_hash!r}: "
-                    f"Pre-hook not executed for order {trade.order_uid!r}. "
-                    f"Hook: target={pre_hook.target!r}, calldata={pre_hook.calldata!r}"
+                    f"Transaction hash {tx_hash.to_0x_hex()}: "
+                    f"Pre-hook not executed for order {trade.order_uid.to_0x_hex()}. "
+                    f"Hook: target={pre_hook.target.to_0x_hex()}, "
+                    f"calldata={pre_hook.calldata.to_0x_hex()}"
                 )
                 return False
 
@@ -194,9 +206,10 @@ def _check_order_hooks(
     for post_hook in hooks.post_hooks:
         if not _check_hook_execution(post_hook, hook_candidates.post_hooks):
             logger.error(
-                f"Transaction hash {tx_hash!r}: "
-                f"Post-hook not executed for order {trade.order_uid!r}. "
-                f"Hook: target={post_hook.target!r}, calldata={post_hook.calldata!r}"
+                f"Transaction hash {tx_hash.to_0x_hex()}: "
+                f"Post-hook not executed for order {trade.order_uid.to_0x_hex()}. "
+                f"Hook: target={post_hook.target.to_0x_hex()}, "
+                f"calldata={post_hook.calldata.to_0x_hex()}"
             )
             return False
 
