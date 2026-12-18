@@ -31,7 +31,10 @@ def inspect(
 
     result = all(results)
     if result:
-        logger.info("Auction passed all checks.")
+        logger.info(
+            f"Tx hash {onchain_data.tx_hash!r} of auction "
+            f"{onchain_data.auction_id} passed all checks."
+        )
     else:
         raise InvalidSettlement(
             "Invalid settlement: "
