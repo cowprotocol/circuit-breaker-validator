@@ -4,8 +4,6 @@ Class to run tests on a transaction.
 
 # pylint: disable=logging-fstring-interpolation
 
-from typing import Any
-
 from hexbytes import HexBytes
 
 from circuit_breaker_validator.exceptions import InvalidSettlement
@@ -81,11 +79,6 @@ def check_execution(
     return False
 
 
-def _format_uids(trades_dict: dict[HexBytes, Any]) -> str:
-    """Format order uids as a list of 0x-prefixed hex strings for logging"""
-    return "[" + ", ".join(uid.to_0x_hex() for uid in trades_dict) + "]"
-
-
 def check_orders(
     onchain_data: OnchainSettlementData,
     offchain_data: OffchainSettlementData,
@@ -108,8 +101,9 @@ def check_orders(
     if onchain_trades_dict.keys() != offchain_trades_dict.keys():
         logger.error(
             f"Transaction hash {onchain_data.tx_hash.to_0x_hex()}: "
-            f"Trades mismatch. On-chain trades: {_format_uids(onchain_trades_dict)}, "
-            f"Off-chain: {_format_uids(offchain_trades_dict)}"
+            "Trades mismatch. "
+            f"On-chain trades: {[uid.to_0x_hex() for uid in onchain_trades_dict]}, "
+            f"Off-chain: {[uid.to_0x_hex() for uid in offchain_trades_dict]}"
         )
         return False
     # b. we then check if the onchain execution includes double execution of a
