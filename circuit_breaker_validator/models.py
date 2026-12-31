@@ -128,6 +128,11 @@ class OffchainSettlementData:
         tx_hash: Transaction hash recorded for the settlement of the winning solution.
             The settlement must be this transaction, so the same solution settled again
             is rejected.
+        fast_path: Whether the auction is a fast-path auction. The solution of such an
+            auction lists only the fast-path order, so JIT orders settled along with it
+            are not part of `trades`.
+        jit_orders: Uids of the executed orders that are JIT orders, i.e. orders that
+            were not placed in the orderbook. Only used for fast-path auctions.
     """
 
     auction_id: int
@@ -136,3 +141,5 @@ class OffchainSettlementData:
     trades: list[OffchainTrade]
     order_hooks: dict[HexBytes, Hooks]
     tx_hash: HexBytes
+    fast_path: bool = False
+    jit_orders: set[HexBytes] = field(default_factory=set)
