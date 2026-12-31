@@ -432,6 +432,73 @@ def test_check_orders(scenario, expected_result):
         offchain_data = Mock(spec=OffchainSettlementData)
         offchain_data.trades = []
 
+    offchain_data.fast_path = False
+
+    assert check_orders(onchain_data, offchain_data) == expected_result
+
+
+@pytest.mark.parametrize(
+    "executed,fast_path,expected_result",
+    [
+        # only the fast-path order is executed
+        (["order"], True, True),
+        # JIT orders executed along with the fast-path order do not have to be proposed
+        (["order", "jit_1", "jit_2"], True, True),
+        # an order from the orderbook has to be proposed
+        (["order", "jit_1", "orderbook_order"], True, False),
+        # the proposed order has to be executed
+        (["jit_1"], True, False),
+        # the proposed order has to be executed with the proposed amounts
+        (["order_with_other_amount", "jit_1"], True, False),
+        # an order must not be executed twice
+        (["order", "jit_1", "jit_1"], True, False),
+        # in a regular auction JIT orders have to be proposed
+        (["order", "jit_1"], False, False),
+    ],
+)
+def test_check_orders_fast_path(executed, fast_path, expected_result):
+    """Test that only a fast-path settlement may execute JIT orders that were not proposed"""
+    order_uid = HexBytes("0x01")
+    jit_orders = {"jit_1": HexBytes("0x02"), "jit_2": HexBytes("0x03")}
+    sell_amount = 10**25
+    buy_amount = 99 * 10**25
+    # order uid and executed buy amount of the trades that can be executed
+    executable = {
+        "order": (order_uid, buy_amount),
+        "order_with_other_amount": (order_uid, buy_amount - 1),
+        "jit_1": (jit_orders["jit_1"], buy_amount),
+        "jit_2": (jit_orders["jit_2"], buy_amount),
+        "orderbook_order": (HexBytes("0x04"), buy_amount),
+    }
+
+    onchain_trades = []
+    for name in executed:
+        onchain_trade = Mock(spec=OnchainTrade)
+        onchain_trade.order_uid, onchain_trade.buy_amount = executable[name]
+        onchain_trade.sell_amount = sell_amount
+        onchain_trades.append(onchain_trade)
+
+    onchain_data = Mock(spec=OnchainSettlementData)
+    onchain_data.tx_hash = HexBytes("0x00")
+    onchain_data.trades = onchain_trades
+
+    offchain_data = OffchainSettlementData(
+        auction_id=1,
+        solver=HexBytes("0x05"),
+        trades=[
+            OffchainTrade(
+                order_uid=order_uid,
+                sell_amount=sell_amount,
+                buy_amount=buy_amount,
+                already_executed_amount=0,
+            )
+        ],
+        order_hooks={},
+        tx_hash=HexBytes("0x00"),
+        fast_path=fast_path,
+        jit_orders=set(jit_orders.values()),
+    )
+
     assert check_orders(onchain_data, offchain_data) == expected_result
 
 

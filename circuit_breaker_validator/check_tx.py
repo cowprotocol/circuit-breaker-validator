@@ -89,6 +89,8 @@ def check_orders(
     1. 1-to-1 mapping between executed and proposed trades
        - All executed trades must have been proposed in the bid
        - All JIT orders must be revealed in the bidding phase
+       - Exception: the bid of a fast-path auction lists only the fast-path order, so
+         JIT orders executed along with it do not have to be proposed
     2. Executed amounts match proposed amounts
        - Sell and buy amounts must match exactly between on-chain and off-chain
     """
@@ -97,8 +99,12 @@ def check_orders(
 
     # Check 1: 1-to-1 mapping between executed and proposed trades (2 sub-checks)
     # a. we first check if the set of orders executed onchain is identical with the set of orders
-    #    proposed for execution in the offchain bid
-    if onchain_trades_dict.keys() != offchain_trades_dict.keys():
+    #    proposed for execution in the offchain bid. The bid of a fast-path auction does not list
+    #    JIT orders, so there JIT orders may be executed on top of the proposed orders
+    unexecuted = offchain_trades_dict.keys() - onchain_trades_dict.keys()
+    unproposed = onchain_trades_dict.keys() - offchain_trades_dict.keys()
+    allowed_unproposed = offchain_data.jit_orders if offchain_data.fast_path else set()
+    if unexecuted or not unproposed <= allowed_unproposed:
         logger.error(
             f"Transaction hash {onchain_data.tx_hash.to_0x_hex()}: "
             "Trades mismatch. "

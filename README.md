@@ -27,6 +27,8 @@ The Competition Monitoring library enforces three main validation rules for sett
   - `trades`: List of proposed trades
   - `order_hooks`: Dict mapping order_uid to expected hooks for that order
   - `tx_hash`: Transaction recorded for the settlement of the winning solution
+  - `fast_path`: Whether the auction is a fast-path auction (default `False`)
+  - `jit_orders`: Uids of the executed orders that were not placed in the orderbook (default empty, only used for fast-path auctions)
 
 - **`OnchainTrade`** - Executed trade data
 - **`OffchainTrade`** - Proposed trade data
@@ -48,7 +50,7 @@ Main validation orchestrator that runs all checks. Raises `InvalidSettlement` if
 
 - **`check_orders(onchain_data, offchain_data) -> bool`**
   - Performs two ordered checks:
-    1. **1-to-1 Mapping** - Executed trades must exactly match proposed trades
+    1. **1-to-1 Mapping** - Executed trades must exactly match proposed trades, apart from JIT orders in a fast-path settlement
     2. **Amount Matching** - Sell/buy amounts must match between execution and proposal
 
 ### Exceptions (`exceptions.py`)
@@ -80,6 +82,9 @@ The library enforces strict 1-to-1 trade mapping:
 - Every executed trade must have been proposed in the bid
 - Every proposed trade must be executed
 - **All JIT orders must be revealed during bidding**, regardless of surplus
+- Exception: the bid of a fast-path auction lists only the fast-path order.
+  JIT orders executed along with it do not have to be proposed.
+  Any other executed order still has to be.
 
 #### 2b. Amount Matching
 - `onchain.sell_amount == offchain.sell_amount`
